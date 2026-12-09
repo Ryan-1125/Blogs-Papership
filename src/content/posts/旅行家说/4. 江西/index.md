@@ -1,4 +1,5 @@
 ---
+slug: "4-江西"
 title: 物华天宝，人杰地灵 | 江西
 published: 2026-01-25
 description: 我不再将就了，因为我在江西

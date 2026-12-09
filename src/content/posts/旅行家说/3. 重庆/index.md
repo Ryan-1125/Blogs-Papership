@@ -1,4 +1,5 @@
 ---
+slug: "3-重庆"
 title: 双喜临门——重庆
 published: 2025-11-05
 description: 山与城的挂念，人与江的对白

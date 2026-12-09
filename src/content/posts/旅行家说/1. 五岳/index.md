@@ -1,4 +1,5 @@
 ---
+slug: "1-五岳"
 title: 五岳终章
 published: 2026-03-18
 description: '以脚步赴青春，以攀登敬热爱'
