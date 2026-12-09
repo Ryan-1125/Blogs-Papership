@@ -16,12 +16,21 @@ const { locked } = Astro.props;
 
  class PrivatePostGate extends HTMLElement {
   connectedCallback() {
+   this.syncVisibility();
+   window.addEventListener("pageshow", this.syncVisibility);
+  }
+
+  disconnectedCallback() {
+   window.removeEventListener("pageshow", this.syncVisibility);
+  }
+
+  private syncVisibility = () => {
    const unlocked = isArchiveUnlocked();
    const content = this.querySelector<HTMLElement>("[data-private-content]");
    const message = this.querySelector<HTMLElement>("[data-locked-message]");
    if (content) content.hidden = !unlocked;
    if (message) message.hidden = unlocked;
-  }
+  };
  }
 
  if (!customElements.get("papership-private-post")) {

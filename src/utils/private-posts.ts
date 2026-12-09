@@ -1,15 +1,17 @@
-const archiveCode = "1125";
+const unlockCode = "1125";
+const lockCode = "2006";
+let unlockedInMemory: boolean | undefined;
 const storageKey = "papership:archive-unlocked";
 
 export function isArchiveUnlocked(): boolean {
  try {
   return sessionStorage.getItem(storageKey) === "1";
  } catch {
-  return false;
+  return unlockedInMemory ?? false;
  }
 }
 
-export function listenForArchiveCode(unlock: () => void): () => void {
+export function listenForArchiveCode(onChange: (unlocked: boolean) => void): () => void {
  let digits = "";
  let lastKeyTime = 0;
 
@@ -26,17 +28,21 @@ export function listenForArchiveCode(unlock: () => void): () => void {
   const now = performance.now();
   if (now - lastKeyTime > 3000) digits = "";
   lastKeyTime = now;
-  digits = (digits + event.key).slice(-archiveCode.length);
-  if (digits !== archiveCode) return;
+  digits = (digits + event.key).slice(-unlockCode.length);
+  if (digits !== unlockCode && digits !== lockCode) return;
+
+  const unlocked = digits === unlockCode;
+  unlockedInMemory = unlocked;
 
   digits = "";
   try {
-   sessionStorage.setItem(storageKey, "1");
+   if (unlocked) sessionStorage.setItem(storageKey, "1");
+   else sessionStorage.removeItem(storageKey);
   } catch {
    // The current archive can still be unlocked when storage is disabled.
   }
-  window.dispatchEvent(new Event("papership:archive-unlocked"));
-  unlock();
+  window.dispatchEvent(new Event("papership:archive-visibility-change"));
+  onChange(unlocked);
  }
 
  window.addEventListener("keydown", onKeyDown);

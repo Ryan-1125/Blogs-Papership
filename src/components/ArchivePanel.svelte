@@ -48,7 +48,13 @@ $: groups = groupPosts(sortedPosts, unlocked, tags, categories);
 
 onMount(() => {
  unlocked = isArchiveUnlocked();
- return listenForArchiveCode(() => { unlocked = true; });
+ const stop = listenForArchiveCode((visible) => { unlocked = visible; });
+ const restore = () => { unlocked = isArchiveUnlocked(); };
+ window.addEventListener("pageshow", restore);
+ return () => {
+  stop();
+  window.removeEventListener("pageshow", restore);
+ };
 });
 
 function groupPosts(posts: Post[], unlocked: boolean, tags: string[], categories: string[]) {

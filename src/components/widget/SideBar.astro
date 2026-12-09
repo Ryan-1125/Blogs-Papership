@@ -21,20 +21,17 @@ const className = Astro.props.class;
     </div>
 </div>
 
-<style is:global>
-    html:not([data-archive-unlocked]) [data-archive-visibility="unlocked"],
-    html[data-archive-unlocked] [data-archive-visibility="public"] {
-        display: none;
-    }
-</style>
-
 <script>
     import { isArchiveUnlocked } from "../../utils/private-posts";
 
-    function showUnlockedSidebar() {
-        document.documentElement.setAttribute("data-archive-unlocked", "");
+    function syncSidebarVisibility() {
+        const visible = isArchiveUnlocked() ? "unlocked" : "public";
+        for (const widget of document.querySelectorAll<HTMLElement>("#sidebar [data-archive-visibility]")) {
+            widget.hidden = widget.dataset.archiveVisibility !== visible;
+        }
     }
 
-    if (isArchiveUnlocked()) showUnlockedSidebar();
-    window.addEventListener("papership:archive-unlocked", showUnlockedSidebar);
+    syncSidebarVisibility();
+    window.addEventListener("papership:archive-visibility-change", syncSidebarVisibility);
+    window.addEventListener("pageshow", syncSidebarVisibility);
 </script>
