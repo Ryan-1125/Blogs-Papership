@@ -1,23 +1,37 @@
 ---
 import type { GetStaticPaths } from "astro";
+import ArchiveVisibility from "../components/ArchiveVisibility.astro";
+import { url } from "../utils/url-utils";
 import Pagination from "../components/control/Pagination.astro";
 import PostPage from "../components/PostPage.astro";
 import { PAGE_SIZE } from "../constants/constants";
 import MainGridLayout from "../layouts/MainGridLayout.astro";
-import { getSortedPosts } from "../utils/content-utils";
+import { getRawSortedPosts } from "../utils/content-utils";
 
 export const getStaticPaths = (async ({ paginate }) => {
-	const allBlogPosts = await getSortedPosts();
-	return paginate(allBlogPosts, { pageSize: PAGE_SIZE });
+	const allPosts = await getRawSortedPosts(true);
+ const publicPages = paginate(allPosts.filter((post) => !post.data.private), { pageSize: PAGE_SIZE });
+ return paginate(allPosts, { pageSize: PAGE_SIZE }).map((route, index) => ({
+  ...route,
+  props: { ...route.props, publicPage: publicPages[index]?.props.page },
+ }));
 }) satisfies GetStaticPaths;
 // https://github.com/withastro/astro/issues/6507#issuecomment-1489916992
 
-const { page } = Astro.props;
-
-const len = page.data.length;
+const { page, publicPage } = Astro.props;
 ---
 
 <MainGridLayout>
-    <PostPage page={page}></PostPage>
-    <Pagination class="mx-auto onload-animation" page={page} style={`animation-delay: calc(var(--content-delay) + ${(len)*50}ms)`}></Pagination>
+    <ArchiveVisibility>
+        {publicPage ? (
+            <PostPage page={publicPage} />
+            <Pagination class="mx-auto onload-animation" page={publicPage} />
+        ) : (
+            <a href={url("/")} class="btn-card px-4 py-2">返回首页</a>
+        )}
+    </ArchiveVisibility>
+    <ArchiveVisibility unlocked>
+        <PostPage page={page} />
+        <Pagination class="mx-auto onload-animation" page={page} />
+    </ArchiveVisibility>
 </MainGridLayout>

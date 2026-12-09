@@ -1,0 +1,36 @@
+---
+const { unlocked = false } = Astro.props as { unlocked?: boolean };
+---
+
+<papership-archive-visibility
+    hidden={unlocked ? "" : undefined}
+    data-unlocked={String(unlocked)}
+    data-pagefind-ignore={unlocked ? "all" : undefined}
+>
+    <slot />
+</papership-archive-visibility>
+
+<script>
+    import { isArchiveUnlocked } from "../utils/private-posts";
+
+    class ArchiveVisibility extends HTMLElement {
+        private sync = () => {
+            this.hidden = (this.dataset.unlocked === "true") !== isArchiveUnlocked();
+        };
+
+        connectedCallback() {
+            this.sync();
+            window.addEventListener("papership:archive-visibility-change", this.sync);
+            window.addEventListener("pageshow", this.sync);
+        }
+
+        disconnectedCallback() {
+            window.removeEventListener("papership:archive-visibility-change", this.sync);
+            window.removeEventListener("pageshow", this.sync);
+        }
+    }
+
+    if (!customElements.get("papership-archive-visibility")) {
+        customElements.define("papership-archive-visibility", ArchiveVisibility);
+    }
+</script>
