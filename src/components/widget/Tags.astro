@@ -7,11 +7,13 @@ import { getTagUrl } from "../../utils/url-utils";
 import ButtonTag from "../control/ButtonTag.astro";
 import WidgetLayout from "./WidgetLayout.astro";
 
-const tags = await getTagList();
+const [publicItems, allItems] = await Promise.all([getTagList(), getTagList(true)]);
+const variants = [
+	{ visibility: "public", items: publicItems },
+	{ visibility: "unlocked", items: allItems },
+] as const;
 
 const COLLAPSED_HEIGHT = "7.5rem";
-
-const isCollapsed = tags.length >= 20;
 
 interface Props {
 	class?: string;
@@ -20,12 +22,14 @@ interface Props {
 const className = Astro.props.class;
 const style = Astro.props.style;
 ---
-<WidgetLayout name={i18n(I18nKey.tags)} id="tags" isCollapsed={isCollapsed} collapsedHeight={COLLAPSED_HEIGHT} class={className} style={style}>
+{variants.map(({ visibility, items: tags }) => tags.length > 0 && (
+<WidgetLayout visibility={visibility} name={i18n(I18nKey.tags)} id={`tags-${visibility}`} isCollapsed={tags.length >= 20} collapsedHeight={COLLAPSED_HEIGHT} class={className} style={style}>
     <div class="flex gap-2 flex-wrap">
         {tags.map(t => (
-            <ButtonTag href={getTagUrl(t.name)} label={`View all posts with the ${t.name.trim()} tag`}>
-                {t.name.trim()}
+            <ButtonTag href={getTagUrl(t.name)} label={`${t.name.trim()} · ${t.count}`}>
+                {t.name.trim()} <span class="ml-1 opacity-70">{t.count}</span>
             </ButtonTag>
         ))}
     </div>
 </WidgetLayout>
+))}

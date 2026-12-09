@@ -1,0 +1,30 @@
+---
+import { url } from "../utils/url-utils";
+
+const { locked } = Astro.props;
+---
+
+{locked ? (
+ <papership-private-post data-pagefind-ignore="all">
+  <p class="card-base p-6" data-locked-message>这篇文章已锁定，请先在<a class="underline" href={url("/archive/")}>归档</a>页解锁。</p>
+  <div hidden data-private-content><slot /></div>
+ </papership-private-post>
+) : <slot />}
+
+<script>
+ import { isArchiveUnlocked } from "../utils/private-posts";
+
+ class PrivatePostGate extends HTMLElement {
+  connectedCallback() {
+   const unlocked = isArchiveUnlocked();
+   const content = this.querySelector<HTMLElement>("[data-private-content]");
+   const message = this.querySelector<HTMLElement>("[data-locked-message]");
+   if (content) content.hidden = !unlocked;
+   if (message) message.hidden = unlocked;
+  }
+ }
+
+ if (!customElements.get("papership-private-post")) {
+  customElements.define("papership-private-post", PrivatePostGate);
+ }
+</script>

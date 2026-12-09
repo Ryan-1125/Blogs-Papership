@@ -1,5 +1,6 @@
 <script lang="ts">
 import { onMount } from "svelte";
+import { isArchiveUnlocked, listenForArchiveCode } from "../utils/private-posts";
 
 import I18nKey from "../i18n/i18nKey";
 import { i18n } from "../i18n/translation";
@@ -19,7 +20,8 @@ interface Post {
 	data: {
 		title: string;
 		tags: string[];
-		category?: string;
+		category?: string | null;
+		private?: boolean;
 		published: Date;
 	};
 }
@@ -41,8 +43,16 @@ function formatTag(tagList: string[]) {
 	return tagList.map((t) => `#${t}`).join(" ");
 }
 
-onMount(async () => {
-	let filteredPosts: Post[] = sortedPosts;
+let unlocked = false;
+$: groups = groupPosts(sortedPosts, unlocked, tags, categories);
+
+onMount(() => {
+ unlocked = isArchiveUnlocked();
+ return listenForArchiveCode(() => { unlocked = true; });
+});
+
+function groupPosts(posts: Post[], unlocked: boolean, tags: string[], categories: string[]) {
+ let filteredPosts = posts.filter((post) => unlocked || !post.data.private);
 
 	if (tags.length > 0) {
 		filteredPosts = filteredPosts.filter(
@@ -81,8 +91,8 @@ onMount(async () => {
 
 	groupedPostsArray.sort((a, b) => b.year - a.year);
 
-	groups = groupedPostsArray;
-});
+	return groupedPostsArray;
+}
 </script>
 
 <div class="card-base px-8 py-6">

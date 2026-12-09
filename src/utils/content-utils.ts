@@ -4,9 +4,9 @@ import { i18n } from "@i18n/translation";
 import { getCategoryUrl } from "@utils/url-utils.ts";
 
 // // Retrieve posts and sort them by publication date
-async function getRawSortedPosts() {
+async function getRawSortedPosts(includePrivate = false) {
 	const allBlogPosts = await getCollection("posts", ({ data }) => {
-		return import.meta.env.PROD ? data.draft !== true : true;
+		return (includePrivate || !data.private) && (!import.meta.env.PROD || !data.draft);
 	});
 
 	const sorted = allBlogPosts.sort((a, b) => {
@@ -35,8 +35,14 @@ export type PostForList = {
 	slug: string;
 	data: CollectionEntry<"posts">["data"];
 };
-export async function getSortedPostsList(): Promise<PostForList[]> {
-	const sortedFullPosts = await getRawSortedPosts();
+export async function getPostsForRoutes() {
+	const visiblePosts = await getSortedPosts();
+	const allPosts = await getRawSortedPosts(true);
+	return [...visiblePosts, ...allPosts.filter((post) => post.data.private)];
+}
+
+export async function getSortedPostsList(includePrivate = false): Promise<PostForList[]> {
+	const sortedFullPosts = await getRawSortedPosts(includePrivate);
 
 	// delete post.body
 	const sortedPostsList = sortedFullPosts.map((post) => ({
@@ -51,9 +57,9 @@ export type Tag = {
 	count: number;
 };
 
-export async function getTagList(): Promise<Tag[]> {
+export async function getTagList(includePrivate = false): Promise<Tag[]> {
 	const allBlogPosts = await getCollection<"posts">("posts", ({ data }) => {
-		return import.meta.env.PROD ? data.draft !== true : true;
+		return (includePrivate || !data.private) && (!import.meta.env.PROD || !data.draft);
 	});
 
 	const countMap: { [key: string]: number } = {};
@@ -78,9 +84,9 @@ export type Category = {
 	url: string;
 };
 
-export async function getCategoryList(): Promise<Category[]> {
+export async function getCategoryList(includePrivate = false): Promise<Category[]> {
 	const allBlogPosts = await getCollection<"posts">("posts", ({ data }) => {
-		return import.meta.env.PROD ? data.draft !== true : true;
+		return (includePrivate || !data.private) && (!import.meta.env.PROD || !data.draft);
 	});
 	const count: { [key: string]: number } = {};
 	allBlogPosts.forEach((post: { data: { category: string | null } }) => {

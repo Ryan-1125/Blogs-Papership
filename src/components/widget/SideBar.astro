@@ -20,3 +20,21 @@ const className = Astro.props.class;
         <Tag class="onload-animation" style="animation-delay: 200ms"></Tag>
     </div>
 </div>
+
+<style is:global>
+    html:not([data-archive-unlocked]) [data-archive-visibility="unlocked"],
+    html[data-archive-unlocked] [data-archive-visibility="public"] {
+        display: none;
+    }
+</style>
+
+<script>
+    import { isArchiveUnlocked } from "../../utils/private-posts";
+
+    function showUnlockedSidebar() {
+        document.documentElement.setAttribute("data-archive-unlocked", "");
+    }
+
+    if (isArchiveUnlocked()) showUnlockedSidebar();
+    window.addEventListener("papership:archive-unlocked", showUnlockedSidebar);
+</script>
