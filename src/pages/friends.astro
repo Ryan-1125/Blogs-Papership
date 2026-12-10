@@ -77,7 +77,7 @@ const { friends = [], myInfo } = friendEntry.data;
             <!-- ======================================
                  区域 3：友链卡片列表（循环渲染）
                  响应式：手机 1 列 / 平板以上 2 列
-                 交互：hover 高亮 + 头像旋转 + 点击缩放
+                 交互：hover 高亮 + 点击缩放
                  ====================================== -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {friends.map((friend) => (
@@ -90,7 +90,7 @@ const { friends = [], myInfo } = friendEntry.data;
                         <img 
                             src={friend.avatar} 
                             alt={friend.name} 
-                            class="w-16 h-16 rounded-full border-2 border-[var(--primary)] shadow-sm mr-4 shrink-0 transition-transform group-hover:rotate-12 object-cover" 
+                            class="w-16 h-16 rounded-full border-2 border-[var(--primary)] shadow-sm mr-4 shrink-0 object-cover"
                         />
 
                         <div class="overflow-hidden">

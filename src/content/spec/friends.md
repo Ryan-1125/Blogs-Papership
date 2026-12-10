@@ -20,17 +20,27 @@ friends:
   - name: Ivy的博客
     introduction: code weaves world
     link: https://lvyovo-wiki.tech/
-    avatar: https://avatars.githubusercontent.com/u/175585268?v=4
+    avatar: /friend-avatars/ivy.png
 
   - name: 北城烟雨阁
     introduction: 玉楼金阙慵归去，且插梅花醉洛阳
     link: https://blog.sparklerain.top/
-    avatar: https://blog.sparklerain.top/_astro/avatar.DsvW9YNX_2q0Vc2.webp
+    avatar: /friend-avatars/sparklerain.jpg
 
   - name: MarkCup
     introduction: 永不言弃，无限进步
     link: https://blog.markskz.com
-    avatar: https://cloud.markskz.com/d/MarK_MkSaMa/Photo/hualian.jpg
+    avatar: /friend-avatars/markcup.png
+
+  - name: Tw93 的博客
+    introduction: 开源开发、产品实践和效率工具的使用心得
+    link: https://tw93.fun/
+    avatar: /friend-avatars/tw93.png
+
+  - name: 罗磊的独立博客
+    introduction: 记录编程、数码、旅行和日常生活
+    link: https://luolei.org/
+    avatar: /friend-avatars/luolei.jpg
     
 ---
 
