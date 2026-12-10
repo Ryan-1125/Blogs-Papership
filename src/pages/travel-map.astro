@@ -1,0 +1,102 @@
+---
+import ImageWrapper from "@components/misc/ImageWrapper.astro";
+import MainGridLayout from "@layouts/MainGridLayout.astro";
+import { getRawSortedPosts } from "@utils/content-utils";
+import { getDir, getPostUrlBySlug } from "@utils/url-utils";
+import { Icon } from "astro-icon/components";
+
+// Each city has one featured post. Several cities can share the same post.
+const destinations: Array<{
+    region: string;
+    city: string;
+    slug: string;
+    cover?: string;
+}> = [
+    { region: "北京", city: "北京", slug: "5-北京", cover: "b0652f2c611976d9bcab601a27a11a27.jpg" },
+    { region: "天津", city: "天津", slug: "6-天津", cover: "9e40047c92fff915e55951b96df06757.jpg" },
+    { region: "山西", city: "大同", slug: "7-山西", cover: "2eb7eb205663193d11e15b2110e3d2e7.jpg" },
+    { region: "山西", city: "太原", slug: "7-山西", cover: "f3822219adcbd4a4dd54873ff1a159fb.jpg" },
+    { region: "山东", city: "泰安", slug: "1-五岳", cover: "taishan.jpg" },
+    { region: "河南", city: "登封", slug: "1-五岳", cover: "songshan.jpg" },
+    { region: "陕西", city: "华阴", slug: "1-五岳", cover: "huashan.jpg" },
+    { region: "湖南", city: "衡阳", slug: "1-五岳", cover: "hengshan1.jpg" },
+    { region: "广西", city: "桂林", slug: "10-广西" },
+    { region: "广西", city: "柳州", slug: "10-广西" },
+    { region: "广西", city: "南宁", slug: "10-广西" },
+    { region: "澳门", city: "澳门", slug: "8-澳门", cover: "d5584db4b28288cb3b81f9a5c9446f27.jpg" },
+];
+
+const posts = new Map(
+    (await getRawSortedPosts())
+        .filter(({ data, body }) => !data.draft && data.category === "旅行家说" && body?.trim())
+        .map((post) => [post.slug, post]),
+);
+const cities = destinations.flatMap(({ region, city, slug, cover }) => {
+    const post = posts.get(slug);
+    return post ? [{ region, city, post, cover: post.data.image || cover }] : [];
+});
+const regions = [...new Set(cities.map(({ region }) => region))];
+---
+
+<MainGridLayout title="旅行地图">
+    <travel-map-filter class="card-base block px-6 py-7 sm:px-9">
+        <h1 class="mb-6 text-3xl font-bold text-90">旅行地图</h1>
+
+        <div data-filter hidden class="mb-6">
+            <label for="travel-region" class="mr-3 text-sm font-medium text-75">省份／地区</label>
+            <select id="travel-region" class="rounded-lg border border-[var(--line-divider)] bg-[var(--card-bg)] px-3 py-2 text-sm text-90">
+                <option value="">全部</option>
+                {regions.map((region) => <option value={region}>{region}</option>)}
+            </select>
+        </div>
+
+        <div class="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
+            {cities.map(({ region, city, post, cover }) => (
+                <details data-region={region} class="group rounded-xl border border-[var(--line-divider)]">
+                    <summary class="flex cursor-pointer items-center gap-3 rounded-xl px-4 py-4 hover:bg-[var(--btn-plain-bg-hover)]">
+                        <Icon name="material-symbols:location-on-outline-rounded" class="shrink-0 text-xl text-[var(--primary)]" />
+                        <span class="min-w-0 flex-1">
+                            <span class="block font-bold text-90">{city}</span>
+                            {region !== city && <span class="block text-sm text-50">{region}</span>}
+                        </span>
+                        <Icon name="material-symbols:keyboard-arrow-down-rounded" class="shrink-0 text-xl text-50 group-open:rotate-180" />
+                    </summary>
+                    <div class="px-4 pb-4">
+                        <a href={getPostUrlBySlug(post.slug)} class="block overflow-hidden rounded-lg bg-[var(--btn-plain-bg-hover)] text-90 hover:text-[var(--primary)]">
+                            {cover ? (
+                                <ImageWrapper src={cover} basePath={`content/posts/${getDir(post.id)}`} class="aspect-[16/9]" />
+                            ) : (
+                                <div aria-hidden="true" class="grid aspect-[16/9] place-items-center bg-[var(--btn-regular-bg)] text-[var(--primary)]">
+                                    <Icon name="material-symbols:landscape-outline-rounded" class="text-4xl" />
+                                </div>
+                            )}
+                            <span class="block px-3 py-3 font-medium">{post.data.title}</span>
+                        </a>
+                    </div>
+                </details>
+            ))}
+        </div>
+    </travel-map-filter>
+</MainGridLayout>
+
+<script>
+    class TravelMapFilter extends HTMLElement {
+        connectedCallback() {
+            const filter = this.querySelector<HTMLElement>("[data-filter]");
+            const select = filter?.querySelector("select");
+            if (!filter || !select) return;
+
+            const cards = this.querySelectorAll<HTMLDetailsElement>("details[data-region]");
+            const applyFilter = () => {
+                for (const card of cards) {
+                    card.hidden = select.value !== "" && card.dataset.region !== select.value;
+                }
+            };
+            select.onchange = applyFilter;
+            applyFilter();
+            filter.hidden = false;
+        }
+    }
+
+    customElements.define("travel-map-filter", TravelMapFilter);
+</script>
