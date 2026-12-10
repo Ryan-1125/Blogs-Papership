@@ -1,0 +1,86 @@
+---
+import ArchiveVisibility from "./ArchiveVisibility.astro";
+import { getRawSortedPosts } from "../utils/content-utils";
+
+interface Props {
+    founded: string;
+}
+
+const { founded } = Astro.props;
+const posts = (await getRawSortedPosts(true)).filter((post) => !post.data.draft);
+const entries = await Promise.all(posts.map(async (post) => {
+    const { remarkPluginFrontmatter } = await post.render();
+    return {
+        private: post.data.private,
+        updated: post.data.updated ?? post.data.published,
+        words: Number(remarkPluginFrontmatter.words ?? 0),
+    };
+}));
+
+function summarize(items: typeof entries) {
+    return {
+        count: items.length,
+        words: items.reduce((sum, item) => sum + item.words, 0),
+        updated: items.reduce<Date | undefined>(
+            (latest, item) => !latest || item.updated > latest ? item.updated : latest,
+            undefined,
+        )?.toISOString().slice(0, 10),
+    };
+}
+
+const variants = [summarize(entries.filter((item) => !item.private)), summarize(entries)];
+const exactNumber = new Intl.NumberFormat("zh-CN");
+const compactNumber = new Intl.NumberFormat("zh-CN", {
+    notation: "compact",
+    maximumFractionDigits: 1,
+});
+---
+
+<section class="card-base mt-4 px-6 py-5 md:px-9 md:py-6" data-pagefind-ignore>
+    <h2 class="mb-4 border-l-4 border-[var(--primary)] pl-3 text-lg font-bold text-90">站点统计</h2>
+    {variants.map(({ count, words, updated }, index) => (
+        <ArchiveVisibility unlocked={index === 1}>
+            <dl class="grid grid-cols-[1fr_auto] gap-x-4 gap-y-3 text-sm text-75 md:text-base [&>dd]:text-right [&>dd]:font-semibold [&>dd]:tabular-nums [&>dd]:text-90">
+                <dt>文章总数</dt>
+                <dd>{exactNumber.format(count)}</dd>
+                <dt>建站天数</dt>
+                <dd><papership-stat-date data-founded={founded}><time datetime={founded}>{founded}</time></papership-stat-date></dd>
+                <dt>最后更新</dt>
+                <dd>{updated ? (
+                    <papership-stat-date><time datetime={updated} title={updated}>{updated}</time></papership-stat-date>
+                ) : "—"}</dd>
+                <dt>全站字数</dt>
+                <dd title={exactNumber.format(words)}>{compactNumber.format(words)}</dd>
+            </dl>
+        </ArchiveVisibility>
+    ))}
+</section>
+
+<script>
+    const dayMs = 86_400_000;
+    const chinaOffsetMs = 8 * 3_600_000;
+    const relative = new Intl.RelativeTimeFormat("zh-CN", { numeric: "auto" });
+
+    class SiteStatDate extends HTMLElement {
+        connectedCallback() {
+            const time = this.querySelector("time");
+            if (!time) return;
+            const today = Math.floor((Date.now() + chinaOffsetMs) / dayMs);
+            const date = Math.floor(Date.parse(time.dateTime) / dayMs);
+            const days = Math.max(0, today - date);
+            if (this.dataset.founded) {
+                time.textContent = days.toLocaleString("zh-CN") + " 天";
+            } else if (days >= 365) {
+                time.textContent = relative.format(-Math.floor(days / 365), "year");
+            } else if (days >= 30) {
+                time.textContent = relative.format(-Math.floor(days / 30), "month");
+            } else {
+                time.textContent = relative.format(-days, "day");
+            }
+        }
+    }
+
+    if (!customElements.get("papership-stat-date")) {
+        customElements.define("papership-stat-date", SiteStatDate);
+    }
+</script>
