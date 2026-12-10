@@ -43,7 +43,7 @@ export const navBarConfig: NavBarConfig = {
 	links: [
 		LinkPreset.Home,
 		LinkPreset.Archive,
-		{ name: "旅行地图", url: "/travel-map/" },
+		{ name: "足迹", url: "/travel-map/" },
 		LinkPreset.Friends,
 		LinkPreset.About,
 	],
