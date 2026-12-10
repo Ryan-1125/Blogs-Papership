@@ -1,6 +1,7 @@
 ---
 import ArchiveVisibility from "./ArchiveVisibility.astro";
 import { getRawSortedPosts } from "../utils/content-utils";
+import { getPostUrlBySlug, url } from "../utils/url-utils";
 
 interface Props {
     founded: string;
@@ -12,19 +13,23 @@ const entries = await Promise.all(posts.map(async (post) => {
     const { remarkPluginFrontmatter } = await post.render();
     return {
         private: post.data.private,
+        title: post.data.title,
+        slug: post.slug,
         updated: post.data.updated ?? post.data.published,
         words: Number(remarkPluginFrontmatter.words ?? 0),
     };
 }));
 
 function summarize(items: typeof entries) {
+    const latest = items.reduce<(typeof entries)[number] | undefined>(
+        (previous, item) => !previous || item.updated > previous.updated ? item : previous,
+        undefined,
+    );
     return {
         count: items.length,
         words: items.reduce((sum, item) => sum + item.words, 0),
-        updated: items.reduce<Date | undefined>(
-            (latest, item) => !latest || item.updated > latest ? item.updated : latest,
-            undefined,
-        )?.toISOString().slice(0, 10),
+        latest,
+        updated: latest?.updated.toISOString().slice(0, 10),
     };
 }
 
@@ -38,23 +43,63 @@ const compactNumber = new Intl.NumberFormat("zh-CN", {
 
 <section class="card-base mt-4 px-6 py-5 md:px-9 md:py-6" data-pagefind-ignore>
     <h2 class="mb-4 border-l-4 border-[var(--primary)] pl-3 text-lg font-bold text-90">站点统计</h2>
-    {variants.map(({ count, words, updated }, index) => (
+    {variants.map(({ count, words, updated, latest }, index) => (
         <ArchiveVisibility unlocked={index === 1}>
             <dl class="grid grid-cols-[1fr_auto] gap-x-4 gap-y-3 text-sm text-75 md:text-base [&>dd]:text-right [&>dd]:font-semibold [&>dd]:tabular-nums [&>dd]:text-90">
-                <dt>文章总数</dt>
-                <dd>{exactNumber.format(count)}</dd>
+                <dt class="sr-only">文章总数</dt>
+                <dd class="col-span-2">
+                    <a href={url("/archive/")} class="flex items-center justify-between gap-4 rounded-md hover:text-[var(--primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--primary)]">
+                        <span class="font-normal">文章总数</span>
+                        <span>{exactNumber.format(count)}</span>
+                    </a>
+                </dd>
                 <dt>建站天数</dt>
                 <dd><papership-stat-date data-founded={founded}><time datetime={founded}>{founded}</time></papership-stat-date></dd>
-                <dt>最后更新</dt>
-                <dd>{updated ? (
-                    <papership-stat-date><time datetime={updated} title={updated}>{updated}</time></papership-stat-date>
-                ) : "—"}</dd>
+                {updated && latest ? (
+                    <>
+                        <dt class="sr-only">最后更新</dt>
+                        <dd class="col-span-2">
+                            <details class="group">
+                                <summary class="flex cursor-pointer list-none items-center justify-between gap-4 rounded-md hover:text-[var(--primary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--primary)]">
+                                    <span class="font-normal">最后更新</span>
+                                    <span class="flex items-center gap-2">
+                                        <papership-stat-date><time datetime={updated} title={updated}>{updated}</time></papership-stat-date>
+                                        <span aria-hidden="true" class="inline-block h-1.5 w-1.5 rotate-45 border-b border-r border-current transition-transform group-open:rotate-[225deg] motion-reduce:transition-none"></span>
+                                    </span>
+                                </summary>
+                                <div class="update-details mt-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-lg bg-[var(--btn-regular-bg)] px-3 py-2 text-left text-sm font-normal">
+                                    <a href={getPostUrlBySlug(latest.slug)} class="min-w-0 break-words text-[var(--primary)] hover:underline">{latest.title}</a>
+                                    <time datetime={updated} class="shrink-0 tabular-nums">{updated}</time>
+                                </div>
+                            </details>
+                        </dd>
+                    </>
+                ) : (
+                    <><dt>最后更新</dt><dd>—</dd></>
+                )}
                 <dt>全站字数</dt>
                 <dd title={exactNumber.format(words)}>{compactNumber.format(words)}</dd>
             </dl>
         </ArchiveVisibility>
     ))}
 </section>
+
+<style>
+    summary::-webkit-details-marker {
+        display: none;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        details[open] .update-details {
+            animation: reveal-update 160ms ease-out;
+        }
+    }
+
+    @keyframes reveal-update {
+        from { opacity: 0; transform: translateY(-4px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+</style>
 
 <script>
     const dayMs = 86_400_000;
