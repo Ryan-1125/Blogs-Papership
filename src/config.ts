@@ -59,8 +59,8 @@ export const profileConfig: ProfileConfig = {
 	bio: "去走上一座山吧，走在夕阳下",
 	links: [
 		{
-			name: "Notes",
-			icon: "cib:bamboo",
+			name: "前往笔记站",
+			icon: "fa6-solid:arrow-up-right-from-square",
 			url: "https://notes.papership.top",
 		},
 		{
