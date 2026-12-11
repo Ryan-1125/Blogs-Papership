@@ -1,10 +1,8 @@
 ---
-import ImageWrapper from "@components/misc/ImageWrapper.astro";
 import MainGridLayout from "@layouts/MainGridLayout.astro";
 import { getRawSortedPosts } from "@utils/content-utils";
-import { getDir, getPostUrlBySlug } from "@utils/url-utils";
-import { Icon } from "astro-icon/components";
-// Natural Earth 10m countries (China POV), 10m province lines, and 50m maritime indicators.
+import { getPostUrlBySlug } from "@utils/url-utils";
+// Natural Earth 1:10m, projected in hundredths of a map unit.
 import basemap from "../assets/travel-map-data.mjs";
 
 // Reduce horizontal scale to account for meridians converging across China's latitudes.
@@ -14,46 +12,48 @@ const frameTop = 24;
 const frameHeight = 652;
 const basemapScaleX = mapWidth / 1000;
 const project = (lng: number, lat: number) => [(lng - 70) * mapWidth / 70, (56 - lat) * mapHeight / 51 - frameTop];
-const labels: Array<[string, number, number, ("detail" | "close")?]> = [
-    ["新疆", 85.8, 41.5], ["西藏", 88.3, 31.7], ["青海", 96.2, 35.5],
-    ["内蒙古", 111, 43.8], ["黑龙江", 128, 47.7], ["四川", 101.5, 30.5],
-    ["云南", 101, 24.4], ["广东", 114.8, 23.9], ["南海", 114, 14.8],
-    ["吉林", 126.4, 43.5, "detail"], ["辽宁", 123, 41.1, "detail"],
-    ["甘肃", 100.5, 38.7, "detail"], ["宁夏", 106.1, 37.4, "detail"],
-    ["陕西", 108.7, 36.1, "detail"], ["山西", 112.1, 38.6, "detail"],
-    ["河北", 115.2, 38.6, "detail"], ["山东", 119, 36.9, "detail"],
-    ["河南", 114.3, 33.5, "detail"], ["安徽", 117.1, 31.7, "detail"],
-    ["江苏", 119.5, 33.1, "detail"], ["浙江", 120.2, 29.1, "detail"],
-    ["福建", 118.1, 26.2, "detail"], ["江西", 115.4, 27.2, "detail"],
-    ["湖北", 112.2, 31.2, "detail"], ["湖南", 110.9, 27.8, "detail"],
-    ["贵州", 106.1, 26.8, "detail"], ["广西", 107.3, 24.4, "detail"],
-    ["海南", 109.7, 19.2, "detail"], ["台湾", 121.1, 23.6, "detail"],
-    ["北京", 116.2, 40.5, "close"], ["天津", 117.8, 39.5, "close"],
-    ["重庆", 108.3, 30.3, "close"], ["上海", 121.9, 31.2, "close"],
-    ["香港", 114.5, 22.1, "close"], ["澳门", 113.25, 21.85, "close"],
+// Label anchor and available width inside each region or sea, in map units.
+const labels: Array<[string, number, number, number]> = [
+    ["新疆", 85.8, 41.5, 100], ["西藏", 88.3, 31.7, 96], ["青海", 96.2, 35.5, 64],
+    ["内蒙古", 113.7, 42.5, 50], ["黑龙江", 128, 47.7, 48], ["四川", 102.4, 30.5, 46],
+    ["云南", 101, 24.4, 40], ["广东", 114.2, 23.8, 34],
+    ["渤海", 119.75, 38.65, 21], ["黄海", 123.75, 34.65, 30],
+    ["东海", 125, 28, 48], ["南海", 114, 14.8, 80],
+    ["吉林", 126.4, 43.5, 34], ["辽宁", 123.2, 41.8, 21],
+    ["甘肃", 98, 40.3, 18], ["宁夏", 106.1, 37.4, 12],
+    ["陕西", 109, 36.3, 18], ["山西", 112.1, 38.6, 23],
+    ["河北", 115.6, 38.5, 21], ["山东", 118.5, 36.5, 30],
+    ["河南", 114.3, 33.5, 28], ["安徽", 117.1, 31.7, 24],
+    ["江苏", 119.45, 33.45, 18], ["浙江", 120, 29.1, 19],
+    ["福建", 118.1, 26.2, 24], ["江西", 115.4, 27.2, 24],
+    ["湖北", 112.2, 31.2, 36], ["湖南", 111.6, 27.9, 30],
+    ["贵州", 106.7, 26.8, 32], ["广西", 108, 23.9, 32],
+    ["海南", 109.7, 19.2, 18], ["台湾", 120.9, 23.7, 10],
+    ["北京", 116.4, 40.2, 12], ["天津", 117.3, 39.3, 9],
+    ["重庆", 107.6, 30.1, 17], ["上海", 121.5, 31.2, 9],
+    ["香港", 114.15, 22.4, 6], ["澳门", 113.55, 22.2, 3],
 ];
 const destinations: Array<{
-    region: string;
     city: string;
     slug: string;
-    cover?: string;
     point: [x: number, y: number];
 }> = [
-    { region: "北京", city: "北京", slug: "5-北京", point: [116.407, 39.904], cover: "b0652f2c611976d9bcab601a27a11a27.jpg" },
-    { region: "天津", city: "天津", slug: "6-天津", point: [117.201, 39.085], cover: "9e40047c92fff915e55951b96df06757.jpg" },
-    { region: "山西", city: "大同", slug: "7-山西", point: [113.3, 40.076], cover: "2eb7eb205663193d11e15b2110e3d2e7.jpg" },
-    { region: "山西", city: "太原", slug: "7-山西", point: [112.549, 37.871], cover: "f3822219adcbd4a4dd54873ff1a159fb.jpg" },
-    { region: "山东", city: "泰安", slug: "1-五岳", point: [117.087, 36.2], cover: "taishan.jpg" },
-    { region: "河南", city: "登封", slug: "1-五岳", point: [113.051, 34.454], cover: "songshan.jpg" },
-    { region: "陕西", city: "华阴", slug: "1-五岳", point: [110.092, 34.566], cover: "huashan.jpg" },
-    { region: "湖南", city: "衡阳", slug: "1-五岳", point: [112.572, 26.893], cover: "hengshan1.jpg" },
-    { region: "广西", city: "桂林", slug: "10-广西", point: [110.29, 25.274] },
-    { region: "广西", city: "柳州", slug: "10-广西", point: [109.415, 24.326] },
-    { region: "广西", city: "南宁", slug: "10-广西", point: [108.366, 22.817] },
-    { region: "澳门", city: "澳门", slug: "8-澳门", point: [113.543, 22.198], cover: "d5584db4b28288cb3b81f9a5c9446f27.jpg" },
-    { region: "重庆", city: "重庆", slug: "3-重庆", point: [106.551, 29.563], cover: "9293557a0429e8301c0855c33a7050e6.jpg" },
-    { region: "江西", city: "南昌", slug: "4-江西", point: [115.858, 28.683], cover: "d5d466917ff4a11e74f1dd60ae49e7fa.jpg" },
-    { region: "江西", city: "景德镇", slug: "4-江西", point: [117.179, 29.268], cover: "650014e857748d1929e578ed1562c30c.jpg" },
+    { city: "北京", slug: "5-北京", point: [116.407, 39.904] },
+    { city: "天津", slug: "6-天津", point: [117.201, 39.085] },
+    { city: "大同", slug: "7-山西", point: [113.3, 40.076] },
+    { city: "太原", slug: "7-山西", point: [112.549, 37.871] },
+    { city: "泰安", slug: "1-五岳", point: [117.087, 36.2] },
+    { city: "登封", slug: "1-五岳", point: [113.051, 34.454] },
+    { city: "华阴", slug: "1-五岳", point: [110.092, 34.566] },
+    { city: "衡阳", slug: "1-五岳", point: [112.572, 26.893] },
+    { city: "桂林", slug: "10-广西", point: [110.29, 25.274] },
+    { city: "柳州", slug: "10-广西", point: [109.415, 24.326] },
+    { city: "南宁", slug: "10-广西", point: [108.366, 22.817] },
+    { city: "澳门", slug: "8-澳门", point: [113.543, 22.198] },
+    { city: "中山", slug: "中山", point: [113.393, 22.517] },
+    { city: "重庆", slug: "3-重庆", point: [106.551, 29.563] },
+    { city: "南昌", slug: "4-江西", point: [115.858, 28.683] },
+    { city: "景德镇", slug: "4-江西", point: [117.179, 29.268] },
 ];
 
 const posts = new Map(
@@ -61,56 +61,67 @@ const posts = new Map(
         .filter(({ data, body }) => !data.draft && data.category === "旅行家说" && body?.trim())
         .map((post) => [post.slug, post]),
 );
-const cities = destinations.flatMap(({ region, city, slug, cover, point }) => {
+const cities = destinations.flatMap(({ city, slug, point }) => {
     const post = posts.get(slug);
-    return post ? [{ region, city, post, point, cover: post.data.image || cover }] : [];
+    return post ? [{ city, post, point }] : [];
 });
-const regions = [...new Set(cities.map(({ region }) => region))];
 const publicCityCount = cities.filter(({ post }) => !post.data.private).length;
 ---
 
 <MainGridLayout title="旅行地图">
     <travel-footprints data-archive-locked class="card-base block px-4 py-6 sm:px-6">
         <h1 class="mb-4 text-3xl font-bold text-90">旅行地图</h1>
-        <figure class="mb-5">
+        <figure>
             <div data-viewport class="map-viewport" role="region" aria-label="中国旅行足迹地图">
                 <svg data-map class="map-canvas" width={mapWidth} height={frameHeight} viewBox={`0 0 ${mapWidth} ${frameHeight}`} aria-label="中国旅行足迹">
                     <g data-camera>
                         <g aria-hidden="true">
-                            <g transform={`translate(0 ${-frameTop}) scale(${basemapScaleX} 1)`}>
+                            <g transform={`translate(0 ${-frameTop}) scale(${basemapScaleX / 100} 0.01)`}>
                                 {basemap.neighbors.map((d) => <path d={d} class="map-neighbor" />)}
                                 {basemap.china.map((d) => <path d={d} class="map-land" />)}
                                 {basemap.provinces.map((d) => <path d={d} class="map-boundary" />)}
+                                {basemap.border.map((d) => <path d={d} class="map-border" />)}
                                 {basemap.maritime.map((d) => <path d={d} class="map-maritime" />)}
                             </g>
-                            {labels.map(([name, lng, lat, zoom]) => {
+                            {labels.map(([name, lng, lat, space]) => {
                                 const [x, y] = project(lng, lat);
-                                return <text x={x} y={y} class="map-place" data-label-zoom={zoom}>{name}</text>;
+                                return <text x={x} y={y} class="map-place" data-space={space}>{name}</text>;
                             })}
                         </g>
                         {cities.map(({ city, post, point: [lng, lat] }) => {
                             const [x, y] = project(lng, lat);
                             return (
-                                <a href={getPostUrlBySlug(post.slug)} class="map-marker" aria-label={`${city}：${post.data.title}`}
-                                    data-private={post.data.private ? "" : undefined} data-pagefind-ignore={post.data.private ? "all" : undefined}>
-                                    <g transform={`translate(${x},${y})`}>
+                                <g>
+                                    <a href={getPostUrlBySlug(post.slug)} class="map-marker" data-x={x} data-y={y} aria-label={`${city}：${post.data.title}`}
+                                        data-private={post.data.private ? "" : undefined} data-pagefind-ignore={post.data.private ? "all" : undefined}>
+                                        <g transform={`translate(${x},${y})`}>
+                                            <g class="map-pin">
+                                                <circle r="13" class="map-hit" />
+                                                <circle r="8" class="map-pulse" aria-hidden="true" />
+                                                <circle r="6" class="map-dot" />
+                                                <text x="0" y="-13" class="map-city" aria-hidden="true">{city}</text>
+                                            </g>
+                                        </g>
+                                    </a>
+                                    <g class="map-cluster" role="button" tabindex="0" display="none">
                                         <g class="map-pin">
-                                            <circle r="13" class="map-hit" />
-                                            <circle r="8" class="map-pulse" aria-hidden="true" />
-                                            <circle r="6" class="map-dot" />
-                                            <text x="0" y="-13" class="map-city" aria-hidden="true">{city}</text>
+                                            <circle r="16" class="map-hit" />
+                                            <circle r="13" class="map-dot" />
+                                            <text class="cluster-number" aria-hidden="true"></text>
                                         </g>
                                     </g>
-                                </a>
+                                </g>
                             );
                         })}
                     </g>
                 </svg>
-                <div data-controls hidden class="map-tools">
+                <div data-controls class="map-tools">
                     <button type="button" data-zoom="in" class="map-control" aria-label="放大">＋</button>
                     <button type="button" data-zoom="out" class="map-control" aria-label="缩小">−</button>
                     <button type="button" data-zoom="reset" class="map-control map-reset">全国</button>
+                    <button type="button" data-zoom="random" class="map-control map-reset">随机</button>
                 </div>
+                <span class="sr-only" role="status" data-random-result></span>
             </div>
             <figcaption class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-75">
                 <span class="flex items-center gap-1.5"><span class="size-2 rounded-full bg-[var(--primary)]" aria-hidden="true"></span><span aria-live="polite">城市足迹：<span data-city-count>{publicCityCount}</span></span></span>
@@ -118,46 +129,6 @@ const publicCityCount = cities.filter(({ post }) => !post.data.private).length;
             </figcaption>
         </figure>
 
-        <details class="rounded-xl border border-[var(--line-divider)]">
-          <summary class="cursor-pointer px-4 py-3 font-semibold text-90">按省份查找城市</summary>
-          <div class="px-4 pb-4">
-        <div data-filter hidden class="mb-6">
-            <label for="travel-region" class="mr-3 text-sm font-medium text-75">省份／地区</label>
-            <select id="travel-region" class="rounded-lg border border-[var(--line-divider)] bg-[var(--card-bg)] px-3 py-2 text-sm text-90">
-                <option value="">全部</option>
-                {regions.map((region) => <option value={region}>{region}</option>)}
-            </select>
-        </div>
-
-        <div class="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
-            {cities.map(({ region, city, post, cover }) => (
-                <details data-region={region} data-private={post.data.private ? "" : undefined}
-                    data-pagefind-ignore={post.data.private ? "all" : undefined} class="group rounded-xl border border-[var(--line-divider)]">
-                    <summary class="flex cursor-pointer items-center gap-3 rounded-xl px-4 py-4 hover:bg-[var(--btn-plain-bg-hover)]">
-                        <Icon name="material-symbols:location-on-outline-rounded" class="shrink-0 text-xl text-[var(--primary)]" />
-                        <span class="min-w-0 flex-1">
-                            <span class="block font-bold text-90">{city}</span>
-                            {region !== city && <span class="block text-sm text-50">{region}</span>}
-                        </span>
-                        <Icon name="material-symbols:keyboard-arrow-down-rounded" class="shrink-0 text-xl text-50 group-open:rotate-180" />
-                    </summary>
-                    <div class="px-4 pb-4">
-                        <a href={getPostUrlBySlug(post.slug)} class="block overflow-hidden rounded-lg bg-[var(--btn-plain-bg-hover)] text-90 hover:text-[var(--primary)]">
-                            {cover ? (
-                                    <ImageWrapper src={cover} basePath={`content/posts/${getDir(post.id)}`} class="aspect-[16/9]" />
-                            ) : (
-                                <div aria-hidden="true" class="grid aspect-[16/9] place-items-center bg-[var(--btn-regular-bg)] text-[var(--primary)]">
-                                    <Icon name="material-symbols:landscape-outline-rounded" class="text-4xl" />
-                                </div>
-                            )}
-                            <span class="block px-3 py-3 font-medium">{post.data.title}</span>
-                        </a>
-                    </div>
-                </details>
-            ))}
-        </div>
-          </div>
-        </details>
     </travel-footprints>
 </MainGridLayout>
 
@@ -170,16 +141,16 @@ const publicCityCount = cities.filter(({ post }) => !post.data.private).length;
         --map-line: color-mix(in srgb, var(--primary) 31%, var(--card-bg));
         --map-ink: color-mix(in srgb, var(--btn-content) 78%, var(--primary));
         position: relative;
+        touch-action: none;
         isolation: isolate;
         overflow: hidden;
         border: 1px solid var(--line-divider);
         border-radius: 1rem;
         background: var(--map-water);
     }
-    .map-canvas { display: block; width: 100%; height: auto; cursor: grab; touch-action: none; user-select: none; }
+    .map-canvas { display: block; width: 100%; height: auto; cursor: default; touch-action: none; user-select: none; }
     .map-viewport:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-    .map-viewport[data-dragging] .map-canvas, .map-viewport[data-dragging] .map-marker { cursor: grabbing; }
-    .map-neighbor, .map-land, .map-boundary, .map-maritime {
+    .map-neighbor, .map-land, .map-boundary, .map-border, .map-maritime {
         stroke: var(--map-line);
         stroke-linejoin: round;
         vector-effect: non-scaling-stroke;
@@ -189,22 +160,28 @@ const publicCityCount = cities.filter(({ post }) => !post.data.private).length;
     .map-neighbor { fill: var(--map-neighbor); }
     .map-land { fill: var(--map-land); }
     .map-boundary { fill: none; stroke-width: 0.7px; }
-    .map-maritime { fill: none; stroke-width: 1px; }
+    .map-border, .map-maritime { fill: none; stroke-width: 1.4px; }
     .map-place {
         fill: var(--map-ink);
         opacity: .8;
-        font-size: 16px;
-        letter-spacing: .14em;
+        dominant-baseline: central;
         text-anchor: middle;
         pointer-events: none;
+        visibility: hidden;
     }
-    .map-place[data-label-zoom] { visibility: hidden; }
-    .map-viewport[data-detail] .map-place[data-label-zoom="detail"],
-    .map-viewport[data-close] .map-place[data-label-zoom="close"] { visibility: visible; }
-    .map-place[data-label-zoom="detail"] { font-size: 11px; }
-    .map-place[data-label-zoom="close"] { font-size: 9px; }
-    .map-pin { scale: var(--pin-scale, 1); }
-    .map-marker { cursor: pointer; }
+    .map-place[data-visible], .map-city[data-visible] { visibility: visible; }
+    .map-pin { transform: scale(var(--pin-scale, 1)); }
+    .map-marker, .map-cluster { cursor: pointer; outline: none; }
+    .map-marker:focus-visible .map-dot, .map-cluster:focus-visible .map-dot { stroke-width: 3px; }
+    .cluster-number {
+        fill: var(--card-bg);
+        font-size: 15px;
+        font-weight: 700;
+        text-anchor: middle;
+        dominant-baseline: central;
+        pointer-events: none;
+    }
+    .map-cluster:is(:hover, :focus-visible) .map-dot { stroke: var(--map-ink); }
     .map-hit { fill: transparent; }
     .map-dot { fill: var(--primary); stroke: var(--card-bg); stroke-width: 2px; }
     .map-pulse {
@@ -231,14 +208,17 @@ const publicCityCount = cities.filter(({ post }) => !post.data.private).length;
         stroke-linejoin: round;
         paint-order: stroke;
         text-anchor: middle;
-        font-size: 16px;
+        font-size: 14px;
         font-weight: 700;
         pointer-events: none;
     }
-    .map-marker:hover .map-city, .map-marker:focus-visible .map-city, .map-viewport[data-detail] .map-city { visibility: visible; }
+    .map-marker:hover .map-city, .map-marker:focus-visible .map-city { visibility: visible; }
     .map-marker:hover .map-dot, .map-marker:focus-visible .map-dot { stroke: var(--map-ink); }
+    .map-marker[data-selected] .map-dot { r: 8px; stroke: var(--map-ink); }
+    .map-marker[data-selected] .map-city { font-size: 17px; fill: var(--primary); }
     .map-tools {
         position: absolute;
+        z-index: 2;
         right: .65rem;
         bottom: .65rem;
         overflow: hidden;
@@ -247,183 +227,9 @@ const publicCityCount = cities.filter(({ post }) => !post.data.private).length;
         background: var(--card-bg);
         box-shadow: 0 3px 12px rgb(0 0 0 / .08);
     }
-    .map-control { display: block; width: 2.5rem; height: 2.25rem; color: var(--btn-content); }
+    .map-control { display: block; width: 2.65rem; height: 2.5rem; font-size: 1.25rem; touch-action: manipulation; color: var(--btn-content); }
     .map-control + .map-control { border-top: 1px solid var(--line-divider); }
     .map-control:hover:enabled { background: var(--btn-regular-bg); }
     .map-control:disabled { opacity: .4; }
     .map-reset { font-size: .75rem; }
 </style>
-
-<script>
-    import { isArchiveUnlocked, listenForArchiveCode } from "@utils/private-posts";
-
-    class TravelFootprints extends HTMLElement {
-        private mapResize?: ResizeObserver;
-        private archiveEvents?: AbortController;
-        private stopArchiveCode?: () => void;
-
-        disconnectedCallback() {
-            this.mapResize?.disconnect();
-            this.archiveEvents?.abort();
-            this.stopArchiveCode?.();
-        }
-
-        connectedCallback() {
-            this.setupMap();
-            const filter = this.querySelector<HTMLElement>("[data-filter]");
-            const select = filter?.querySelector("select");
-            const cards = this.querySelectorAll<HTMLDetailsElement>("details[data-region]");
-            const cityCount = this.querySelector<HTMLElement>("[data-city-count]");
-            const applyFilter = () => {
-                for (const card of cards) {
-                    card.hidden = Boolean(select?.value && card.dataset.region !== select.value);
-                }
-            };
-            const syncArchive = () => {
-                const unlocked = isArchiveUnlocked();
-                this.toggleAttribute("data-archive-locked", !unlocked);
-                const visibleCards = [...cards].filter((card) => unlocked || !card.hasAttribute("data-private"));
-                const visibleRegions = new Set(visibleCards.map((card) => card.dataset.region));
-                if (cityCount) cityCount.textContent = String(visibleCards.length);
-                if (select) {
-                    for (const option of select.options) {
-                        option.hidden = option.disabled = Boolean(option.value && !visibleRegions.has(option.value));
-                    }
-                    if (!visibleRegions.has(select.value)) select.value = "";
-                }
-                applyFilter();
-            };
-            this.archiveEvents = new AbortController();
-            const { signal } = this.archiveEvents;
-            window.addEventListener("papership:archive-visibility-change", syncArchive, { signal });
-            window.addEventListener("pageshow", syncArchive, { signal });
-            // The helper updates session storage and emits the visibility event above.
-            this.stopArchiveCode = listenForArchiveCode(() => {});
-            if (select) select.onchange = applyFilter;
-            syncArchive();
-            if (filter) filter.hidden = false;
-        }
-
-        setupMap() {
-            const viewport = this.querySelector<HTMLElement>("[data-viewport]");
-            const map = this.querySelector<SVGSVGElement>("[data-map]");
-            const camera = this.querySelector<SVGGElement>("[data-camera]");
-            const controls = this.querySelector<HTMLElement>("[data-controls]");
-            const zoomIn = controls?.querySelector<HTMLButtonElement>('[data-zoom="in"]');
-            const zoomOut = controls?.querySelector<HTMLButtonElement>('[data-zoom="out"]');
-            const reset = controls?.querySelector<HTMLButtonElement>('[data-zoom="reset"]');
-            if (!viewport || !map || !camera || !controls || !zoomIn || !zoomOut || !reset) return;
-
-            const { width, height } = map.viewBox.baseVal;
-            const maximumZoom = 5;
-            let scale = 1;
-            let x = 0;
-            let y = 0;
-            const draw = () => {
-                x = Math.min(0, Math.max(width * (1 - scale), x));
-                y = Math.min(0, Math.max(height * (1 - scale), y));
-                camera.setAttribute("transform", `translate(${x} ${y}) scale(${scale})`);
-                const pinScale = Math.max(1, 600 / Math.max(1, map.clientWidth)) / scale;
-                map.style.setProperty("--pin-scale", String(pinScale));
-                viewport.toggleAttribute("data-detail", scale >= 1.8);
-                viewport.toggleAttribute("data-close", scale >= 3.3);
-                zoomIn.disabled = scale >= maximumZoom;
-                zoomOut.disabled = reset.disabled = scale <= 1;
-            };
-            const toMap = (clientX: number, clientY: number) => {
-                const matrix = map.getScreenCTM();
-                return matrix ? new DOMPoint(clientX, clientY).matrixTransform(matrix.inverse()) : new DOMPoint();
-            };
-            const center = new DOMPoint(width / 2, height / 2);
-            const zoom = (next: number, before = center, after = before) => {
-                const previous = scale;
-                scale = Math.min(maximumZoom, Math.max(1, next));
-                x = after.x - (before.x - x) * scale / previous;
-                y = after.y - (before.y - y) * scale / previous;
-                draw();
-            };
-
-            zoomIn.onclick = () => zoom(scale * 1.5);
-            zoomOut.onclick = () => zoom(scale / 1.5);
-            reset.onclick = () => zoom(1);
-            controls.hidden = false;
-            viewport.tabIndex = 0;
-            const resize = new ResizeObserver(draw);
-            resize.observe(map);
-            this.mapResize = resize;
-            draw();
-
-            viewport.onkeydown = (event) => {
-                if (event.target !== viewport) return;
-                switch (event.key) {
-                    case "+": case "=": zoom(scale * 1.5); break;
-                    case "-": zoom(scale / 1.5); break;
-                    case "Home": zoom(1); break;
-                    case "ArrowLeft": x += 45; break;
-                    case "ArrowRight": x -= 45; break;
-                    case "ArrowUp": y += 45; break;
-                    case "ArrowDown": y -= 45; break;
-                    default: return;
-                }
-                event.preventDefault();
-                draw();
-            };
-
-            map.onwheel = (event) => {
-                event.preventDefault();
-                zoom(scale * Math.exp(-event.deltaY * (event.deltaMode === 1 ? .035 : .002)), toMap(event.clientX, event.clientY));
-            };
-
-            const pointers = new Map<number, DOMPoint>();
-            let moved = false;
-            let start: DOMPoint | undefined;
-            map.onpointerdown = (event) => {
-                if (event.button !== 0 || pointers.size === 2) return;
-                const point = toMap(event.clientX, event.clientY);
-                if (!pointers.size) {
-                    moved = false;
-                    start = point;
-                }
-                pointers.set(event.pointerId, point);
-            };
-            map.onpointermove = (event) => {
-                const previous = pointers.get(event.pointerId);
-                if (!previous) return;
-                const point = toMap(event.clientX, event.clientY);
-                if (pointers.size === 2) {
-                    const other = [...pointers.entries()].find(([id]) => id !== event.pointerId)?.[1];
-                    if (!other) return;
-                    const distance = Math.hypot(previous.x - other.x, previous.y - other.y);
-                    if (distance > 0) {
-                        zoom(scale * Math.hypot(point.x - other.x, point.y - other.y) / distance,
-                            new DOMPoint((previous.x + other.x) / 2, (previous.y + other.y) / 2),
-                            new DOMPoint((point.x + other.x) / 2, (point.y + other.y) / 2));
-                    }
-                } else {
-                    if (!moved && start && Math.hypot(point.x - start.x, point.y - start.y) < 5) return;
-                    x += point.x - previous.x;
-                    y += point.y - previous.y;
-                    draw();
-                }
-                if (!map.hasPointerCapture(event.pointerId)) map.setPointerCapture(event.pointerId);
-                moved = true;
-                viewport.setAttribute("data-dragging", "");
-                pointers.set(event.pointerId, point);
-            };
-            const release = (event: PointerEvent) => {
-                pointers.delete(event.pointerId);
-                if (!pointers.size) viewport.removeAttribute("data-dragging");
-            };
-            map.onpointerup = map.onpointercancel = map.onlostpointercapture = release;
-            map.onpointerleave = (event) => {
-                if (!map.hasPointerCapture(event.pointerId)) release(event);
-            };
-            map.onclick = (event) => {
-                if (moved && event.detail > 0) event.preventDefault();
-                moved = false;
-            };
-        }
-    }
-
-    customElements.define("travel-footprints", TravelFootprints);
-</script>
